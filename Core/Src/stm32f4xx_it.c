@@ -22,6 +22,7 @@
 #include "stm32f4xx_it.h"
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
+#include "cli_transport_usart2.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -244,8 +245,12 @@ void TIM2_IRQHandler(void)
 void USART2_IRQHandler(void)
 {
   /* USER CODE BEGIN USART2_IRQn 0 */
-  void usart2_rx_irq();
-  usart2_rx_irq();
+  if (LL_USART_IsActiveFlag_RXNE(USART2) && LL_USART_IsEnabledIT_RXNE(USART2))
+    usart2_rx_irq();
+  if (LL_USART_IsActiveFlag_TXE(USART2)  && LL_USART_IsEnabledIT_TXE(USART2))
+    usart2_tx_irq();
+  if (LL_USART_IsActiveFlag_TC(USART2)   && LL_USART_IsEnabledIT_TC(USART2))
+    usart2_tc_irq();
   /* USER CODE END USART2_IRQn 0 */
   /* USER CODE BEGIN USART2_IRQn 1 */
 

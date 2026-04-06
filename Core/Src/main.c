@@ -116,6 +116,7 @@ int main(void)
   while (1)
   {
     /* USER CODE END WHILE */
+
     run();
     /* USER CODE BEGIN 3 */
   }

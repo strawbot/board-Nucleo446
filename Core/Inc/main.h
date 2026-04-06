@@ -75,8 +75,16 @@ void Error_Handler(void);
 /* Private defines -----------------------------------------------------------*/
 #define B1_Pin LL_GPIO_PIN_13
 #define B1_GPIO_Port GPIOC
+#define CLI_TX_Pin LL_GPIO_PIN_2
+#define CLI_TX_GPIO_Port GPIOA
+#define CLI_RX_Pin LL_GPIO_PIN_3
+#define CLI_RX_GPIO_Port GPIOA
 #define LD2_Pin LL_GPIO_PIN_5
 #define LD2_GPIO_Port GPIOA
+#define PPP_TX_Pin LL_GPIO_PIN_9
+#define PPP_TX_GPIO_Port GPIOA
+#define PPP_RX_Pin LL_GPIO_PIN_10
+#define PPP_RX_GPIO_Port GPIOA
 #define TMS_Pin LL_GPIO_PIN_13
 #define TMS_GPIO_Port GPIOA
 #define TCK_Pin LL_GPIO_PIN_14

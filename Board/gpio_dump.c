@@ -112,29 +112,21 @@ typedef struct {
 
 static const PinAlias_t alias_table[] = {
     /* ── port 0 = GPIOA ───────────────────── */
-    { 0,  0, "B1"                 },   /* PA0   */
-    { 0,  4, "I2S3_WS"            },   /* PA4   */
-    { 0,  5, "SPI1_SCK"           },   /* PA5   */
-    { 0,  6, "SPI1_MISO"          },   /* PA6   */
-    { 0,  9, "VBUS_FS"            },   /* PA9   */
-    { 0, 10, "OTG_FS_ID"          },   /* PA10  */
-    { 0, 11, "OTG_FS_DM"          },   /* PA11  */
-    { 0, 12, "OTG_FS_DP"          },   /* PA12  */
-    { 0, 13, "SWDIO"              },   /* PA13  */
-    { 0, 14, "SWCLK"              },   /* PA14  */
+    { 0,  2, "CLI_TX"             },   /* PA2   */
+    { 0,  3, "CLI_RX"             },   /* PA3   */
+    { 0,  5, "LD2"                },   /* PA5   */
+    { 0,  9, "PPP_TX"             },   /* PA9   */
+    { 0, 10, "PPP_RX"             },   /* PA10  */
+    { 0, 13, "TMS"                },   /* PA13  */
+    { 0, 14, "TCK"                },   /* PA14  */
 
     /* ── port 1 = GPIOB ───────────────────── */
-    { 1,  2, "BOOT1"              },   /* PB2   */
     { 1,  3, "SWO"                },   /* PB3   */
-    { 1,  6, "Audio_SCL"          },   /* PB6   */
-    { 1,  9, "Audio_SDA"          },   /* PB9   */
-    { 1, 10, "CLK_IN"             },   /* PB10  */
 
     /* ── port 2 = GPIOC ───────────────────── */
-    { 2,  0, "OTG_FS_PowerSwitchOn" },   /* PC0   */
-    { 2,  3, "PDM_OUT"            },   /* PC3   */
-    { 2, 14, "PC14_OSC32_IN"      },   /* PC14  */
-    { 2, 15, "PC15_OSC32_OUT"     },   /* PC15  */
+    { 2, 13, "B1"                 },   /* PC13  */
+
+
 };
 #define NUM_ALIASES  ( sizeof(alias_table) / sizeof(alias_table[0]) )
 

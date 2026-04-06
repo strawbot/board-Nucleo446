@@ -79,7 +79,6 @@ fabs   ( f - f  ) get absolute value of float
 fill   ( s n x - )fill n bytes from s with x
 fneg   ( f - f  ) reverse the sign of the float
 for  [i]  ( n - ) start of a loop which runs n times
-gnetif   ( - a ) LwIP netif structure for Ethernet
 gtt   print tick and time
 help   <filtering> print words with one line help; allow wild card <filtering>; parenthesis show ( args - results ) and precede the command; angle brackets show arguments that follow commands
 here   ( - a ) return address of end of dictionary
@@ -106,7 +105,6 @@ oct   switch to octal numbers
 or    ( n m - p ) bitwise OR top two data stack items and leave on top
 over   ( n m - n m n ) copy 2nd data stack item to top of data stack
 pa   print actions in queue
-pf   ( f n ) print float value with n decimal places
 pi   ( - f ) return 32 bit value for pi
 pins   show all pins and states
 play   play out events in event queue and restart recording

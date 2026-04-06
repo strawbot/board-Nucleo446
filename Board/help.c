@@ -131,7 +131,6 @@ void help(void) {
     printif("fill   ( s n x - )fill n bytes from s with x\n");
     printif("fneg   ( f - f  ) reverse the sign of the float\n");
     printif("for  [i]  ( n - ) start of a loop which runs n times\n");
-    printif("gnetif   ( - a ) LwIP netif structure for Ethernet\n");
     printif("gtt   print tick and time\n");
     printif("help   <filtering> print words with one line help; allow wild card <filtering>; parenthesis show ( args - results ) and precede the command; angle brackets show arguments that follow commands\n");
     printif("here   ( - a ) return address of end of dictionary\n");
@@ -158,7 +157,6 @@ void help(void) {
     printif("or    ( n m - p ) bitwise OR top two data stack items and leave on top\n");
     printif("over   ( n m - n m n ) copy 2nd data stack item to top of data stack\n");
     printif("pa   print actions in queue\n");
-    printif("pf   ( f n ) print float value with n decimal places\n");
     printif("pi   ( - f ) return 32 bit value for pi\n");
     printif("pins   show all pins and states\n");
     printif("play   play out events in event queue and restart recording\n");
