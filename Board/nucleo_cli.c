@@ -51,6 +51,35 @@ static const char * const s_oc_mode[8] = {
     }                                                                      \
 } while (0)
 
+void set_utc(Long utc) {
+    // Claude it in
+}
+
+void print_RTC() {
+    // RTC — backup domain; gate-check via BDCR.RTCEN (bit 15)
+    if (RCC->BDCR & (1u << 15)) {
+        // Read TR first to latch the shadow registers, then DR
+        uint32_t tr = RTC->TR;
+        uint32_t dr = RTC->DR;
+        // BCD-decode time (H,M,S) and date (DD,MM) from shadow registers
+        uint8_t hh = (uint8_t)(((tr >> 20) & 3u) * 10u + ((tr >> 16) & 0xFu));
+        uint8_t mn = (uint8_t)(((tr >> 12) & 7u) * 10u + ((tr >>  8) & 0xFu));
+        uint8_t ss = (uint8_t)(((tr >>  4) & 7u) * 10u + ( tr        & 0xFu));
+        uint8_t yy = (uint8_t)(((dr >> 20) & 3u) * 10u + ((dr >> 16) & 0xFu));
+        uint8_t mo = (uint8_t)(((dr >> 12) & 1u) * 10u + ((dr >>  8) & 0xFu));
+        uint8_t dd = (uint8_t)(((dr >>  4) & 3u) * 10u + ( dr        & 0xFu));
+        print("RTC: ");
+        if (yy < 10) {print("0");} printDec0(dd); print("-");
+        if (dd < 10) {print("0");} printDec0(dd); print("-");
+        if (mo < 10) {print("0");} printDec0(mo);
+        print("  ");
+        if (hh < 10) {print("0");} printDec0(hh); print(":");
+        if (mn < 10) {print("0");} printDec0(mn); print(":");
+        if (ss < 10) {print("0");} printDec0(ss);
+        printCr();
+    }
+}
+
 void show_timers(void)
 {
     // Static descriptor table — all 14 timer instances.
@@ -160,29 +189,7 @@ void show_timers(void)
         }
         printCr();
     }
-
-    // RTC — backup domain; gate-check via BDCR.RTCEN (bit 15)
-    if (RCC->BDCR & (1u << 15)) {
-        // Read TR first to latch the shadow registers, then DR
-        uint32_t tr = RTC->TR;
-        uint32_t dr = RTC->DR;
-        // BCD-decode time (H,M,S) and date (DD,MM) from shadow registers
-        uint8_t hh = (uint8_t)(((tr >> 20) & 3u) * 10u + ((tr >> 16) & 0xFu));
-        uint8_t mn = (uint8_t)(((tr >> 12) & 7u) * 10u + ((tr >>  8) & 0xFu));
-        uint8_t ss = (uint8_t)(((tr >>  4) & 7u) * 10u + ( tr        & 0xFu));
-        uint8_t mo = (uint8_t)(((dr >> 12) & 1u) * 10u + ((dr >>  8) & 0xFu));
-        uint8_t dd = (uint8_t)(((dr >>  4) & 3u) * 10u + ( dr        & 0xFu));
-        print("RTC  : ");
-        tabTo(CT_ON); print("ON");
-        tabTo(CT_DIR);
-        if (dd < 10) {print("0");} printDec(dd); print("-");
-        if (mo < 10) {print("0");} printDec(mo);
-        tabTo(CT_PSC);
-        if (hh < 10) {print("0");} printDec(hh); print(":");
-        if (mn < 10) {print("0");} printDec(mn); print(":");
-        if (ss < 10) {print("0");} printDec(ss);
-        printCr();
-    }
+    print_RTC();
 }
 
 void do_reboot(void) {

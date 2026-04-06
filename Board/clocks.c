@@ -9,6 +9,9 @@
 #include <time.h>
 #include <stdlib.h>
 
+void print_RTC();
+void set_utc(Long utc);
+
 void over_due() { /* incCtr(overDueTea); */ }
 
 // must translate to local timer scale; UTC seconds to DELTA seconds; 1 if same clock
@@ -27,22 +30,7 @@ void show_timer() {
 	printDec(ONE_SECOND);
 	print("  Timer:");
 	dotnb(8, 8, TIM2->CNT, 16);
-	print("  UTC:");
-    struct tm *utc_tm;
-    char time_str[100];
-	time_t now = get_utc();
-	printDec(now);
-	// 2. Convert time_t to a UTC struct tm
-    // gmtime returns a pointer to a static struct, so it is not thread-safe.
-    // Use gmtime_r (POSIX) for thread-safe applications.
-    utc_tm = gmtime(&now);
-    if (utc_tm == NULL) {
-        print("\n gmtime failed ");
-        return;
-    }
-    // 3. Format the struct tm into a string
-    strftime(time_str, sizeof(time_str), " %Y-%m-%d %H:%M:%S ", utc_tm);
-    print(time_str);
+	print("  "), print_RTC();
 }
 
 void micro_sleep() { __WFI(); }
@@ -52,15 +40,16 @@ void micro_sleep() { __WFI(); }
 
 #define gron() set_pin(LD2)
 #define groff() reset_pin(LD2)
+#define ON_TIME 2
 
 static void blink_leds() {
 	Long t;
 	static enum {GREEN1,SPACE1,GREEN2,SPACE2} color = SPACE2;
 	switch (color) {
-	case GREEN1:  		gron();		color = SPACE1; t=5;	break;
-	case SPACE1:		groff();	color = GREEN2; t=195;	break;
-	case GREEN2:  		gron();		color = SPACE2; t=5;	break;
-	case SPACE2:		groff();	color = GREEN1; t=795;	break;
+	case GREEN1:  		gron();		color = SPACE1; t=ON_TIME;	break;
+	case SPACE1:		groff();	color = GREEN2; t=200-ON_TIME;	break;
+	case GREEN2:  		gron();		color = SPACE2; t=ON_TIME;	break;
+	case SPACE2:		groff();	color = GREEN1; t=800-ON_TIME;	break;
 	}
 	in(msec(t), blink_leds);
 }
@@ -80,4 +69,5 @@ void init_clocks() {
 	LL_TIM_EnableCounter(TIM5);
 	later(blink_leds);
 	namedAction(blink_leds);
+	print("\nBuilt: "), print(__TIMESTAMP__);
 }
