@@ -6,11 +6,70 @@
 #include "cli.h"
 #include "project_defs.h"
 #include "tim.h"
+#include "stm32f4xx_ll_rtc.h"
 #include <time.h>
 #include <stdlib.h>
+#include <string.h>
+#include <stdio.h>
 
 void print_RTC();
-void set_utc(Long utc);
+
+// Parse __TIMESTAMP__ string ("Www Mmm DD HH:MM:SS YYYY") into a UTC Unix timestamp.
+static Long timestamp_to_utc(const char *ts) {
+    static const char * const mon_names[] = {
+        "Jan","Feb","Mar","Apr","May","Jun",
+        "Jul","Aug","Sep","Oct","Nov","Dec"
+    };
+    struct tm t = {0};
+    char wday[4], mon[4];
+    int day, hour, min, sec, year;
+
+    sscanf(ts, "%3s %3s %d %d:%d:%d %d",
+           wday, mon, &day, &hour, &min, &sec, &year);
+
+    t.tm_mday  = day;
+    t.tm_hour  = hour;
+    t.tm_min   = min;
+    t.tm_sec   = sec;
+    t.tm_year  = year - 1900;
+    t.tm_isdst = 0;
+    for (int i = 0; i < 12; i++) {
+        if (strncmp(mon, mon_names[i], 3) == 0) { t.tm_mon = i; break; }
+    }
+    // mktime() on newlib bare-metal treats struct tm as UTC (no tz offset)
+    return (Long)mktime(&t);
+}
+
+// Write a UTC Unix timestamp into the STM32F4 RTC peripheral (LL driver).
+void set_utc(Long utc) {
+    time_t t_val = (time_t)utc;
+    struct tm *t = gmtime(&t_val);
+
+    // tm_wday: 0=Sun..6=Sat  →  RTC: 1=Mon..7=Sun
+    uint8_t wday = (t->tm_wday == 0) ? 7U : (uint8_t)t->tm_wday;
+
+    LL_RTC_DisableWriteProtection(RTC);
+    LL_RTC_EnableInitMode(RTC);
+    while (!LL_RTC_IsActiveFlag_INIT(RTC)) {}
+
+    LL_RTC_TIME_Config(RTC,
+        LL_RTC_TIME_FORMAT_AM_OR_24,
+        __LL_RTC_CONVERT_BIN2BCD((uint8_t)t->tm_hour),
+        __LL_RTC_CONVERT_BIN2BCD((uint8_t)t->tm_min),
+        __LL_RTC_CONVERT_BIN2BCD((uint8_t)t->tm_sec));
+
+    LL_RTC_DATE_Config(RTC,
+        wday,
+        __LL_RTC_CONVERT_BIN2BCD((uint8_t)t->tm_mday),
+        __LL_RTC_CONVERT_BIN2BCD((uint8_t)(t->tm_mon + 1)),
+        __LL_RTC_CONVERT_BIN2BCD((uint8_t)(t->tm_year % 100)));
+
+    LL_RTC_DisableInitMode(RTC);
+    LL_RTC_EnableWriteProtection(RTC);
+
+    // Update backup register so MX_RTC_Init won't clobber the time on next boot
+    LL_RTC_BAK_SetRegister(RTC, LL_RTC_BKP_DR0, 0x32F2);
+}
 
 void over_due() { /* incCtr(overDueTea); */ }
 
@@ -70,4 +129,5 @@ void init_clocks() {
 	later(blink_leds);
 	namedAction(blink_leds);
 	print("\nBuilt: "), print(__TIMESTAMP__);
+	set_utc(timestamp_to_utc(__TIMESTAMP__));
 }

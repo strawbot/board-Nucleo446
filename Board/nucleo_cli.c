@@ -51,10 +51,6 @@ static const char * const s_oc_mode[8] = {
     }                                                                      \
 } while (0)
 
-void set_utc(Long utc) {
-    // Claude it in
-}
-
 void print_RTC() {
     // RTC — backup domain; gate-check via BDCR.RTCEN (bit 15)
     if (RCC->BDCR & (1u << 15)) {
@@ -68,10 +64,11 @@ void print_RTC() {
         uint8_t yy = (uint8_t)(((dr >> 20) & 3u) * 10u + ((dr >> 16) & 0xFu));
         uint8_t mo = (uint8_t)(((dr >> 12) & 1u) * 10u + ((dr >>  8) & 0xFu));
         uint8_t dd = (uint8_t)(((dr >>  4) & 3u) * 10u + ( dr        & 0xFu));
+        uint16_t yyyy = (uint16_t)(2000u + yy);
         print("RTC: ");
-        if (yy < 10) {print("0");} printDec0(dd); print("-");
-        if (dd < 10) {print("0");} printDec0(dd); print("-");
-        if (mo < 10) {print("0");} printDec0(mo);
+        printDec0(yyyy); print("-");
+        if (mo < 10) {print("0");} printDec0(mo); print("-");
+        if (dd < 10) {print("0");} printDec0(dd);
         print("  ");
         if (hh < 10) {print("0");} printDec0(hh); print(":");
         if (mn < 10) {print("0");} printDec0(mn); print(":");
