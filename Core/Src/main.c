@@ -105,6 +105,7 @@ int main(void)
   MX_USART1_UART_Init();
   MX_RTC_Init();
   MX_TIM2_Init();
+  MX_TIM5_Init();
   /* USER CODE BEGIN 2 */
   init_tea();
   init_cli();
@@ -115,9 +116,9 @@ int main(void)
   /* USER CODE BEGIN WHILE */
   while (1)
   {
+	  run();
     /* USER CODE END WHILE */
 
-    run();
     /* USER CODE BEGIN 3 */
   }
   /* USER CODE END 3 */

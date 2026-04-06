@@ -58,11 +58,11 @@ static void blink_leds() {
 	static enum {GREEN1,SPACE1,GREEN2,SPACE2} color = SPACE2;
 	switch (color) {
 	case GREEN1:  		gron();		color = SPACE1; t=5;	break;
-	case SPACE1:		groff();	color = GREEN2; t=200;	break;
+	case SPACE1:		groff();	color = GREEN2; t=195;	break;
 	case GREEN2:  		gron();		color = SPACE2; t=5;	break;
-	case SPACE2:		groff();	color = GREEN1; t=780;	break;
+	case SPACE2:		groff();	color = GREEN1; t=795;	break;
 	}
-	after(msec(t), blink_leds);
+	in(msec(t), blink_leds);
 }
 
 // compare times over an interval: sysTicks();
