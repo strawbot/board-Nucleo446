@@ -81,7 +81,10 @@ void MX_USART1_UART_Init(void)
   LL_DMA_SetPeriphBurstxfer(DMA2, LL_DMA_STREAM_2, LL_DMA_PBURST_SINGLE);
 
   /* USER CODE BEGIN USART1_Init 1 */
-
+  /* NVIC — same subpriority as USART2; RXNE/TXE/TC interrupts are enabled
+   * later by ppp_usart1_transport_init() once the PPP stack is ready.     */
+  NVIC_SetPriority(USART1_IRQn, NVIC_EncodePriority(NVIC_GetPriorityGrouping(), 0, 0));
+  NVIC_EnableIRQ(USART1_IRQn);
   /* USER CODE END USART1_Init 1 */
   USART_InitStruct.BaudRate = 115200;
   USART_InitStruct.DataWidth = LL_USART_DATAWIDTH_8B;

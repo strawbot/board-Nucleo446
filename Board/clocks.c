@@ -74,7 +74,7 @@ void set_utc(Long utc) {
 void over_due() { /* incCtr(overDueTea); */ }
 
 // must translate to local timer scale; UTC seconds to DELTA seconds; 1 if same clock
-void set_delta_alarm(Long t) {
+void set_delta_alarm(Long t) { if (t > 0xFFFF) print("#");
 	LL_TIM_SetAutoReload(TIM2, t - 1);  // count to t ticks
 	LL_TIM_SetCounter(TIM2, 0);  // reset counter
 	LL_TIM_EnableCounter(TIM2);  // start — stops automatically at ARR in one-pulse mode

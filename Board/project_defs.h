@@ -74,7 +74,7 @@ void output();
 #define FIRST_EVENT (const char *)secs(5)
 
 // define space for action stats
-#define TEA_TABLE HASH10
+#define TEA_TABLE HASH8
 
 // black hole reasons - addendum
 #define DMA_OVERBOOKED 7

@@ -27,6 +27,8 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "cli_transport_usart2.h"
+#include "ppp_transport_usart1.h"
+#include "ppp_netif.h"
 #include "tea.h"
 
 void init_tea();
@@ -110,6 +112,8 @@ int main(void)
   init_tea();
   init_cli();
   usart2_transport_init();
+  ppp_usart1_transport_init();   /* enable USART1 RXNE; NVIC armed in usart.c */
+  ppp_netif_init();              /* lwip_init() + pppos_create() + ppp_connect() */
   /* USER CODE END 2 */
 
   /* Infinite loop */

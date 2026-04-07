@@ -73,7 +73,6 @@ void print_RTC() {
         if (hh < 10) {print("0");} printDec0(hh); print(":");
         if (mn < 10) {print("0");} printDec0(mn); print(":");
         if (ss < 10) {print("0");} printDec0(ss);
-        printCr();
     }
 }
 
@@ -187,6 +186,7 @@ void show_timers(void)
         printCr();
     }
     print_RTC();
+    printCr();
 }
 
 void do_reboot(void) {

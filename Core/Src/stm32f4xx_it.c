@@ -23,6 +23,7 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "cli_transport_usart2.h"
+#include "ppp_transport_usart1.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -42,7 +43,9 @@
 
 /* Private variables ---------------------------------------------------------*/
 /* USER CODE BEGIN PV */
-
+/* Millisecond tick counter — read by lwIP's sys_now() in sys_arch.c.
+ * Declared extern volatile there; incremented here in SysTick_Handler.   */
+extern volatile uint32_t lwip_ms_ticks;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -184,7 +187,7 @@ void PendSV_Handler(void)
 void SysTick_Handler(void)
 {
   /* USER CODE BEGIN SysTick_IRQn 0 */
-
+  lwip_ms_ticks++;   /* feed sys_now() for lwIP timer machinery            */
   /* USER CODE END SysTick_IRQn 0 */
 
   /* USER CODE BEGIN SysTick_IRQn 1 */
@@ -255,6 +258,24 @@ void USART2_IRQHandler(void)
   /* USER CODE BEGIN USART2_IRQn 1 */
 
   /* USER CODE END USART2_IRQn 1 */
+}
+
+/**
+  * @brief This function handles USART1 global interrupt (PPP serial link).
+  */
+void USART1_IRQHandler(void)
+{
+  /* USER CODE BEGIN USART1_IRQn 0 */
+  if (LL_USART_IsActiveFlag_RXNE(USART1) && LL_USART_IsEnabledIT_RXNE(USART1))
+    usart1_rx_irq();
+  if (LL_USART_IsActiveFlag_TXE(USART1)  && LL_USART_IsEnabledIT_TXE(USART1))
+    usart1_tx_irq();
+  if (LL_USART_IsActiveFlag_TC(USART1)   && LL_USART_IsEnabledIT_TC(USART1))
+    usart1_tc_irq();
+  /* USER CODE END USART1_IRQn 0 */
+  /* USER CODE BEGIN USART1_IRQn 1 */
+
+  /* USER CODE END USART1_IRQn 1 */
 }
 
 /**
