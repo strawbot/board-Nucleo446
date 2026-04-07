@@ -10,6 +10,7 @@ Words // system
 	reboot			do_reboot		// reboot the device via NVIC system reset
 	show-cli		show_cli		// display cli status
 	pins			gpio_dump_all	// show all pins and states
+	show-ppp		show_ppp		// show PPP link phase, LCP/IPCP FSM states, IP and DNS addresses
 End
 
 Include ../../TimbreOS/WordLists/clibindings.txt

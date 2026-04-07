@@ -17,7 +17,7 @@
  * Addresses are negotiated via IPCP.  The STM32 side requests 0.0.0.0 and
  * accepts whatever the peer (pppd) assigns.  On the host, run pppd as:
  *
- *   sudo pppd /dev/ttyUSBx 115200 10.0.0.1:10.0.0.2 noauth local nodetach
+ *   sudo pppd /dev/tty.usbserial-xxx 921600 10.0.0.1:10.0.0.2 noauth local nodetach
  *
  * where 10.0.0.1 is the host end and 10.0.0.2 is assigned to the STM32.
  *
@@ -30,14 +30,31 @@
 #include "lwip/init.h"
 #include "lwip/timeouts.h"
 #include "lwip/ip_addr.h"
+#include "lwip/dns.h"
 #include "netif/ppp/ppp.h"
 #include "netif/ppp/pppos.h"
+#include "lwip/apps/sntp.h"
 
 #include "tea.h"
 
 #include "ppp_netif.h"
 #include "ppp_transport_usart1.h"
 #include "printers.h"   /* print(), printDec(), printCr() → USART2 CLI */
+#include "clocks.h"     /* set_utc()                                    */
+
+/* ── sntp_rtc_set — SNTP_SET_SYSTEM_TIME() hook ─────────────────────────
+ *
+ * Called by the lwIP SNTP client when a valid time response arrives.
+ * sec is seconds since 1900-01-01 (NTP epoch); subtract 70 years to
+ * convert to Unix epoch (seconds since 1970-01-01).
+ */
+void sntp_rtc_set(uint32_t sec)
+{
+    /* NTP epoch is 1900; Unix epoch is 1970 — 70 years = 2208988800 s */
+    Long unix_sec = (Long)sec - 2208988800UL;
+    print("[SNTP] sync utc="); printDec((uint32_t)unix_sec); printCr();
+    set_utc(unix_sec);
+}
 
 /* ── Module state ────────────────────────────────────────────────────────── */
 
@@ -95,20 +112,26 @@ static void ppp_link_status_cb(ppp_pcb *pcb, int err_code, void *ctx)
         /* Link is up — IPCP negotiation succeeded.                        */
         print("[PPP] LINK UP  ipcp=");
         printDec(s_ppp->ipcp_fsm.state); printCr();
-#if LWIP_DNS
-        const ip_addr_t *dns0 = dns_getserver(0);
-        (void)dns0;
-#endif
+
+        /* Start SNTP — pool.ntp.org resolves via the ppp peer's DNS.
+         * sntp_setservername() requires SNTP_SERVER_DNS=1 in lwipopts.h.  */
+        sntp_setoperatingmode(SNTP_OPMODE_POLL);
+        sntp_setservername(0, "pool.ntp.org");
+        sntp_init();
+        print("[SNTP] init  server=pool.ntp.org"); printCr();
         break;
     }
 
     case PPPERR_USER:
         print("[PPP] user close"); printCr();
+        sntp_stop();
         break;
 
     default:
         print("[PPP] err="); printDec(err_code);
+        print("  lcp="); printDec(s_ppp->lcp_fsm.state);
         print("  ipcp="); printDec(s_ppp->ipcp_fsm.state); printCr();
+        sntp_stop();
         ppp_connect(pcb, 5);   /* hold-off in seconds                     */
         break;
     }
@@ -134,8 +157,15 @@ static void ppp_timer_action(void)
     if (++s_tick >= 5 && s_ppp->phase != PPP_PHASE_RUNNING) {
         s_tick = 0;
         print("[PPP] ph="); print(PHASE_NAME(s_ppp->phase));
-        print(" ipcp="); printDec(s_ppp->ipcp_fsm.state);
-        print(" rtx="); printDec(s_ppp->ipcp_fsm.retransmits); printCr();
+        /* During LCP (ESTABLISH) show the LCP FSM; otherwise show IPCP.    */
+        if (s_ppp->phase <= PPP_PHASE_ESTABLISH) {
+            print(" lcp=");  printDec(s_ppp->lcp_fsm.state);
+            print(" rtx=");  printDec(s_ppp->lcp_fsm.retransmits);
+        } else {
+            print(" ipcp="); printDec(s_ppp->ipcp_fsm.state);
+            print(" rtx=");  printDec(s_ppp->ipcp_fsm.retransmits);
+        }
+        printCr();
     }
 
     sys_check_timeouts();
@@ -209,6 +239,18 @@ void ppp_netif_init(void)
      * ConfReqs in one round-trip and IPCP opens cleanly.                    */
     s_ppp->ipcp_fsm.flags |= OPT_SILENT;
 
+    /* macOS timing fix for LCP: same issue as IPCP above.
+     *
+     * The macOS kernel PPP driver discards the first frame that arrives
+     * on a freshly-opened serial port — the board's immediate LCP ConfReq
+     * lands in that window and is silently dropped.  pppd eventually sends
+     * its own LCP ConfReq; with OPT_SILENT the board will respond to that
+     * rather than re-sending ConfReqs that may also be dropped.
+     *
+     * With both FSMs passive the entire negotiation is driven by pppd,
+     * which is already running and ready before any frame needs forwarding.*/
+    s_ppp->lcp_fsm.flags |= OPT_SILENT;
+
     /* Make the PPP interface the default route for all outgoing traffic.  */
     ppp_set_default(s_ppp);
 
@@ -219,6 +261,41 @@ void ppp_netif_init(void)
      * itself — no polling from the main loop is needed.                   */
     later(ppp_timer_action);
     namedAction(ppp_timer_action);
+}
+
+/* ── show_ppp — CLI command: print PPP link status ───────────────────────
+ *
+ * Prints phase, LCP and IPCP FSM states, and (when the link is up) the
+ * local IP, peer IP, and DNS server address assigned by pppd.
+ *
+ * FSM states (RFC 1661 §4.1):
+ *   0 INITIAL   1 STARTING  2 CLOSED    3 STOPPED
+ *   4 CLOSING   5 STOPPING  6 REQSENT   7 ACKRCVD  8 ACKSENT  9 OPENED
+ */
+void show_ppp(void)
+{
+    static const char * const s_fsm[] = {
+        "INITIAL","STARTING","CLOSED","STOPPED",
+        "CLOSING","STOPPING","REQSENT","ACKRCVD","ACKSENT","OPENED"
+    };
+    #define FSM(s) ((unsigned)(s) < 10u ? s_fsm[(s)] : "?")
+
+    print("phase: "); print(PHASE_NAME(s_ppp->phase)); printCr();
+
+    print("LCP:   "); print(FSM(s_ppp->lcp_fsm.state));
+    print("  rtx="); printDec(s_ppp->lcp_fsm.retransmits); printCr();
+
+    print("IPCP:  "); print(FSM(s_ppp->ipcp_fsm.state));
+    print("  rtx="); printDec(s_ppp->ipcp_fsm.retransmits); printCr();
+
+    if (s_ppp->phase == PPP_PHASE_RUNNING) {
+        print("local: ");
+        print(ip4addr_ntoa(netif_ip4_addr(&s_ppp_netif)));   printCr();
+        print("peer:  ");
+        print(ip4addr_ntoa(netif_ip4_gw(&s_ppp_netif)));     printCr();
+        print("DNS:   ");
+        print(ipaddr_ntoa(dns_getserver(0)));                 printCr();
+    }
 }
 
 /* ── ppp_netif_feed ──────────────────────────────────────────────────────

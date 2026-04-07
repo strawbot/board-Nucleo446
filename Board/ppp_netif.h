@@ -36,6 +36,15 @@ void ppp_netif_init(void);
  */
 void ppp_netif_feed(uint8_t *buf, uint32_t len);
 
+/**
+ * @brief  Print PPP link status to the CLI (USART2).
+ *
+ * Shows the current PPP phase, LCP and IPCP FSM states and retransmit
+ * counters.  When the link is up also prints the local IP, peer IP, and
+ * DNS server address.  Bound to the "show-ppp" CLI command.
+ */
+void show_ppp(void);
+
 #ifdef __cplusplus
 }
 #endif

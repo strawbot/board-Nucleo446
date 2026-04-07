@@ -15,6 +15,8 @@
  *   Total:            ~16 KB
  */
 
+#include <stdint.h>
+
 #ifndef LWIPOPTS_H
 #define LWIPOPTS_H
 
@@ -44,6 +46,7 @@
 #define LWIP_IPV4                   1
 #define LWIP_IPV6                   0
 #define LWIP_ARP                    0   /* PPP is point-to-point — no ARP    */
+#define LWIP_DNS                    1   /* needed for SNTP hostname lookup    */
 
 /* ── Memory ─────────────────────────────────────────────────────────────── */
 #define MEM_LIBC_MALLOC             0
@@ -90,6 +93,13 @@
 #define CHECKSUM_CHECK_UDP          1
 #define CHECKSUM_CHECK_TCP          1
 #define CHECKSUM_GEN_ICMP           1
+
+/* ── SNTP ───────────────────────────────────────────────────────────────── */
+/* sntp_rtc_set() is defined in ppp_netif.c; it calls set_utc() in clocks.c */
+void sntp_rtc_set(uint32_t sec);
+#define SNTP_SET_SYSTEM_TIME(sec)   sntp_rtc_set(sec)
+#define SNTP_SERVER_DNS             1   /* allow hostname "pool.ntp.org"      */
+#define SNTP_UPDATE_DELAY           3600000  /* re-sync every hour (ms)       */
 
 /* ── Debug (set LWIP_DEBUG 1 and individual *_DEBUG to enable) ──────────── */
 #define LWIP_DEBUG                  0

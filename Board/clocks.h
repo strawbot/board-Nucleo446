@@ -15,5 +15,6 @@ void init_clocks(void);
 void set_delta_alarm(Long t);
 void over_due();
 void micro_sleep();
+void set_utc(Long utc);
 
 #endif

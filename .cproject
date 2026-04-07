@@ -139,6 +139,7 @@
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Core"/>
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Drivers"/>
 						<entry excluding="lwIP/src/core/ipv4/etharp.c|lwIP/doc|lwIP/src/netif/ppp/pppol2tp.c|lwIP/src/netif/ppp/pppoe.c|lwIP/src/netif/ppp/pppcrypt.c|lwIP/src/netif/ppp/pppapi.c|lwIP/src/netif/ppp/multilink.c|lwIP/src/netif/ppp/mppe.c|lwIP/src/netif/ppp/ipv6cp.c|lwIP/src/netif/ppp/eui64.c|lwIP/src/netif/ppp/ecp.c|lwIP/src/netif/ppp/eap.c|lwIP/src/netif/ppp/chap-new.c|lwIP/src/netif/ppp/chap-md5.c|lwIP/src/netif/ppp/chap_ms.c|lwIP/src/netif/zepif.c|lwIP/src/netif/slipif.c|lwIP/src/netif/lowpan6.c|lwIP/src/netif/lowpan6_common.c|lwIP/src/netif/lowpan6_ble.c|lwIP/src/netif/ethernet.c|lwIP/src/netif/bridgeif.c|lwIP/src/netif/bridgeif_fdb.c|lwIP/test|lwIP/src/core/ipv6|lwIP/src/apps|lwIP/src/api|lwIP/contrib" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Middlewares/Third_Party"/>
+						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Middlewares/Third_Party/lwIP/src/apps/sntp"/>
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Middlewares/lwIP"/>
 						<entry excluding="timestamp.c|printersHost.c|hash_32.c|TimbreUnitTests" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="TimbreOS"/>
 					</sourceEntries>
@@ -241,6 +242,7 @@
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Core"/>
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Drivers"/>
 						<entry excluding="lwIP/src/core/ipv4/etharp.c|lwIP/doc|lwIP/src/netif/ppp/pppol2tp.c|lwIP/src/netif/ppp/pppoe.c|lwIP/src/netif/ppp/pppcrypt.c|lwIP/src/netif/ppp/pppapi.c|lwIP/src/netif/ppp/multilink.c|lwIP/src/netif/ppp/mppe.c|lwIP/src/netif/ppp/ipv6cp.c|lwIP/src/netif/ppp/eui64.c|lwIP/src/netif/ppp/ecp.c|lwIP/src/netif/ppp/eap.c|lwIP/src/netif/ppp/chap-new.c|lwIP/src/netif/ppp/chap-md5.c|lwIP/src/netif/ppp/chap_ms.c|lwIP/src/netif/zepif.c|lwIP/src/netif/slipif.c|lwIP/src/netif/lowpan6.c|lwIP/src/netif/lowpan6_common.c|lwIP/src/netif/lowpan6_ble.c|lwIP/src/netif/ethernet.c|lwIP/src/netif/bridgeif.c|lwIP/src/netif/bridgeif_fdb.c|lwIP/test|lwIP/src/core/ipv6|lwIP/src/apps|lwIP/src/api|lwIP/contrib" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Middlewares/Third_Party"/>
+						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Middlewares/Third_Party/lwIP/src/apps/sntp"/>
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Middlewares/lwIP"/>
 						<entry excluding="timestamp.c|printersHost.c|hash_32.c|TimbreUnitTests" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="TimbreOS"/>
 					</sourceEntries>

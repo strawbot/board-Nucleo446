@@ -52,6 +52,7 @@ file(GLOB LWIP_CORE_SRC   CONFIGURE_DEPENDS "${lwip_SOURCE_DIR}/src/core/*.c")
 file(GLOB LWIP_IPV4_SRC   CONFIGURE_DEPENDS "${lwip_SOURCE_DIR}/src/core/ipv4/*.c")
 file(GLOB LWIP_PPP_SRC    CONFIGURE_DEPENDS "${lwip_SOURCE_DIR}/src/netif/ppp/*.c")
 file(GLOB LWIP_POLAR_SRC  CONFIGURE_DEPENDS "${lwip_SOURCE_DIR}/src/netif/ppp/polarssl/*.c")
+set(LWIP_SNTP_SRC         "${lwip_SOURCE_DIR}/src/apps/sntp/sntp.c")
 
 # Build lwIP as a separate object library so its compile flags are isolated.
 add_library(lwip_ppp OBJECT
@@ -59,6 +60,7 @@ add_library(lwip_ppp OBJECT
     ${LWIP_IPV4_SRC}
     ${LWIP_PPP_SRC}
     ${LWIP_POLAR_SRC}
+    ${LWIP_SNTP_SRC}
     # lwIP arch port — sys_now() implementation
     ${CMAKE_CURRENT_SOURCE_DIR}/Middlewares/lwIP/arch/sys_arch.c
 )

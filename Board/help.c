@@ -171,6 +171,7 @@ void help(void) {
     printif("s@   ( a - h ) return contents of memory using top stack item as the address (16 bit)\n");
     printif("shift   ( n m - p ) shift n by m bit left for minus and right for positive\n");
     printif("show-cli   display cli status\n");
+    printif("show-ppp   show PPP link phase, LCP/IPCP FSM states, IP and DNS addresses\n");
     printif("show-sys   show system info: clock frequencies and uptime\n");
     printif("show-time   show delta timer state and UTC tick counter\n");
     printif("show-timers   dump TIM1-TIM14 and RTC: clock gate, CEN, direction, PSC, ARR, CNT, active CC channels\n");
