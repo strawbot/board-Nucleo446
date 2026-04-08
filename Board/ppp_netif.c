@@ -45,15 +45,13 @@
 /* ── sntp_rtc_set — SNTP_SET_SYSTEM_TIME() hook ─────────────────────────
  *
  * Called by the lwIP SNTP client when a valid time response arrives.
- * sec is seconds since 1900-01-01 (NTP epoch); subtract 70 years to
- * convert to Unix epoch (seconds since 1970-01-01).
+ * sec is passed directly to set_utc() which handles epoch conversion
+ * internally.
  */
 void sntp_rtc_set(uint32_t sec)
 {
-    /* NTP epoch is 1900; Unix epoch is 1970 — 70 years = 2208988800 s */
-    Long unix_sec = (Long)sec - 2208988800UL;
-    print("[SNTP] sync utc="); printDec((uint32_t)unix_sec); printCr();
-    set_utc(unix_sec);
+    print("[SNTP] sync utc="); printuDec(sec); printCr();
+    set_utc(sec);
 }
 
 /* ── Module state ────────────────────────────────────────────────────────── */
@@ -113,12 +111,22 @@ static void ppp_link_status_cb(ppp_pcb *pcb, int err_code, void *ctx)
         print("[PPP] LINK UP  ipcp=");
         printDec(s_ppp->ipcp_fsm.state); printCr();
 
-        /* Start SNTP — pool.ntp.org resolves via the ppp peer's DNS.
-         * sntp_setservername() requires SNTP_SERVER_DNS=1 in lwipopts.h.  */
+        /* Start SNTP.
+         * Server 0: hardcoded Cloudflare NTP IP — bypasses DNS, confirms
+         *           routing.  If this syncs, routing is fine; switch to
+         *           pool.ntp.org once NAT/forwarding is confirmed working.
+         * Server 1: pool.ntp.org via DNS — requires ip_forwarding+NAT on
+         *           the Mac (see comment in ppp_netif_init).               */
         sntp_setoperatingmode(SNTP_OPMODE_POLL);
-        sntp_setservername(0, "pool.ntp.org");
+        ip_addr_t ntp_ip;
+        IP4_ADDR(&ntp_ip, 162, 159, 200, 123);   /* time.cloudflare.com   */
+        sntp_setserver(0, &ntp_ip);
+        sntp_setservername(1, "pool.ntp.org");
         sntp_init();
-        print("[SNTP] init  server=pool.ntp.org"); printCr();
+        /* sntp_enabled() returns 1 if udp_new_ip_type() succeeded and the
+         * PCB was created.  0 here means SNTP will never send anything.   */
+        print("[SNTP] init  enabled="); printDec(sntp_enabled());
+        print("  ip=162.159.200.123  name=pool.ntp.org"); printCr();
         break;
     }
 
@@ -238,6 +246,13 @@ void ppp_netif_init(void)
      * fsm_sconfreq() then sends a ConfAck — both sides exchange their
      * ConfReqs in one round-trip and IPCP opens cleanly.                    */
     s_ppp->ipcp_fsm.flags |= OPT_SILENT;
+
+    /* Ask pppd for its DNS server address via IPCP option 129.
+     * Without this, pcb->settings.usepeerdns stays 0 and lwIP never
+     * includes the DNS option in its IPCP ConfReq, so pppd never
+     * sends the address back and dns_getserver(0) stays 0.0.0.0.
+     * Pair this with "ms-dns <addr>" on the pppd command line.     */
+    ppp_set_usepeerdns(s_ppp, 1);
 
     /* macOS timing fix for LCP: same issue as IPCP above.
      *

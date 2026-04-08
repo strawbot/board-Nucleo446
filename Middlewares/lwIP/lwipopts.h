@@ -100,6 +100,7 @@ void sntp_rtc_set(uint32_t sec);
 #define SNTP_SET_SYSTEM_TIME(sec)   sntp_rtc_set(sec)
 #define SNTP_SERVER_DNS             1   /* allow hostname "pool.ntp.org"      */
 #define SNTP_UPDATE_DELAY           3600000  /* re-sync every hour (ms)       */
+#define SNTP_STARTUP_DELAY          0        /* send first request immediately, no random delay  */
 
 /* ── Debug (set LWIP_DEBUG 1 and individual *_DEBUG to enable) ──────────── */
 #define LWIP_DEBUG                  0
