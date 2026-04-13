@@ -31,52 +31,28 @@
 static uint8_t *__sbrk_heap_end = NULL;
 
 /**
- * @brief _sbrk() allocates memory to the newlib heap and is used by malloc
- *        and others from the C library
+ * @brief _sbrk() — heap allocation gate.
  *
- * @verbatim
- * ############################################################################
- * #  .data  #  .bss  #       newlib heap       #          MSP stack          #
- * #         #        #                         # Reserved by _Min_Stack_Size #
- * ############################################################################
- * ^-- RAM start      ^-- _end                             _estack, RAM end --^
- * @endverbatim
+ * This project uses zero heap (_Min_Heap_Size = 0x0).  All memory is either
+ * static (.bss / .data) or on the stack.  _sbrk() is therefore hardened to
+ * always refuse, so that any unexpected malloc() / calloc() / realloc() call
+ * returns NULL immediately rather than silently overwriting the stack canary
+ * at _sstack.
  *
- * This implementation starts allocating at the '_end' linker symbol
- * The '_Min_Stack_Size' linker symbol reserves a memory for the MSP stack
- * The implementation considers '_estack' linker symbol to be RAM end
- * NOTE: If the MSP stack, at any point during execution, grows larger than the
- * reserved size, please increase the '_Min_Stack_Size'.
+ * Known heap users that have been fixed to avoid malloc:
+ *   - gmtime() in clocks.c → replaced with gmtime_r() (caller-owned buffer)
  *
- * @param incr Memory size
- * @return Pointer to allocated memory
+ * If a future change causes a malloc call and results in mysterious NULLs or
+ * assertion failures, add a breakpoint or print here to catch the caller.
+ *
+ * @param incr  Requested heap increment (ignored — always refused).
+ * @return      (void *)-1 with errno = ENOMEM.
  */
 void *_sbrk(ptrdiff_t incr)
 {
-  extern uint8_t _end; /* Symbol defined in the linker script */
-  extern uint8_t _estack; /* Symbol defined in the linker script */
-  extern uint32_t _Min_Stack_Size; /* Symbol defined in the linker script */
-  const uint32_t stack_limit = (uint32_t)&_estack - (uint32_t)&_Min_Stack_Size;
-  const uint8_t *max_heap = (uint8_t *)stack_limit;
-  uint8_t *prev_heap_end;
-
-  /* Initialize heap end at first call */
-  if (NULL == __sbrk_heap_end)
-  {
-    __sbrk_heap_end = &_end;
-  }
-
-  /* Protect heap from growing into the reserved MSP stack */
-  if (__sbrk_heap_end + incr > max_heap)
-  {
-    errno = ENOMEM;
-    return (void *)-1;
-  }
-
-  prev_heap_end = __sbrk_heap_end;
-  __sbrk_heap_end += incr;
-
-  return (void *)prev_heap_end;
+  (void)incr;
+  errno = ENOMEM;
+  return (void *)-1;
 }
 
 #if defined(__PICOLIBC__)

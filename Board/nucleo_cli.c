@@ -26,6 +26,7 @@
 
 extern uint32_t _sstack;   /* linker: bottom of stack region */
 extern uint32_t _estack;   /* linker: top of stack (initial SP) */
+extern uint32_t _Min_Stack_Size; // hopefully the stack size declared
 
 void stack_canary_init(void)
 {
@@ -52,6 +53,7 @@ static int stack_bottom_intact(void)
 {
     volatile uint32_t *p = (volatile uint32_t *)&_sstack;
     for (int i = 0; i < 4; i++) {
+        print(".");
         if (p[i] != CANARY_WORD) return 0;
     }
     return 1;
@@ -68,15 +70,25 @@ void show_sys(void) {
     show_timer();
     printCr();
 
-    uint32_t total = (uint32_t)&_estack - (uint32_t)&_sstack;
+    /* _Min_Stack_Size: linker symbol whose *address* is the configured budget.
+     * hwm is shown against this limit so the fraction is meaningful.
+     * The canary at _sstack (end of BSS) catches overflow into data/BSS
+     * regardless of the budget — both conditions are reported separately.  */
+    uint32_t limit = (uint32_t)&_Min_Stack_Size;
     uint32_t hwm   = stack_high_water_bytes();
     print("stack:   ");
-    if (stack_bottom_intact()) {
-        print("OK  hwm="); printDec(hwm);
-        print("/");        printDec(total); print(" B");
+    if (!stack_bottom_intact()) {
+        print("*** OVERFLOW into BSS ***  hwm="); printDec(hwm);
+        print("/"); printDec(limit); print(" B");
+        pdump((Byte *)&_sstack, 10);
+    } else if (hwm > limit) {
+        print("WARNING hwm="); printDec(hwm);
+        print("/"); printDec(limit); print(" B  exceeds _Min_Stack_Size");
     } else {
-        print("*** OVERFLOW DETECTED ***");
+        print("OK  hwm="); printDec(hwm);
+        print("/"); printDec(limit); print(" B");
     }
+    printCr();
 }
 
 // ── Hardware timer survey ─────────────────────────────────────────────────────
