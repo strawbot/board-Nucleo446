@@ -1,0 +1,3 @@
+[submodule "Middlewares/Third_Party/lwIP"]
+	path = Middlewares/Third_Party/lwIP
+	url = https://github.com/lwip-tcpip/lwip.git
