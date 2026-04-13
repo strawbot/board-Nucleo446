@@ -29,6 +29,7 @@
 #include "cli_transport_usart2.h"
 #include "ppp_transport_usart1.h"
 #include "ppp_netif.h"
+#include "nucleo_cli.h"
 #include "tea.h"
 
 void init_tea();
@@ -90,7 +91,7 @@ int main(void)
   NVIC_SetPriorityGrouping(NVIC_PRIORITYGROUP_0);
 
   /* USER CODE BEGIN Init */
-
+  stack_canary_init();   /* fill stack with 0xDEADBEEF before any deep calls */
   /* USER CODE END Init */
 
   /* Configure the system clock */

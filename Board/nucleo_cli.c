@@ -9,6 +9,54 @@
 #include "stm32f4xx_ll_rcc.h"
 #include "nucleo_cli.h"
 
+/* ── Stack overflow detection ────────────────────────────────────────────────
+ *
+ * The linker exports _sstack (bottom of stack region) and _estack (top /
+ * initial SP).  On Cortex-M the stack grows downward, so _sstack is where
+ * overflow hits first.
+ *
+ * stack_canary_init() fills the entire unused portion of the stack with
+ * 0xDEADBEEF as early as possible in main().  After that:
+ *   - stack_bottom_intact()   → returns 0 if SP ever went below _sstack
+ *   - stack_high_water_bytes()→ scans from _sstack upward for the first
+ *                               non-canary word; difference from _estack
+ *                               gives max bytes ever used (high-water mark)
+ */
+#define CANARY_WORD  0xDEADBEEFu
+
+extern uint32_t _sstack;   /* linker: bottom of stack region */
+extern uint32_t _estack;   /* linker: top of stack (initial SP) */
+
+void stack_canary_init(void)
+{
+    uint32_t sp;
+    __asm volatile ("mov %0, sp" : "=r" (sp));
+
+    volatile uint32_t *p     = (volatile uint32_t *)&_sstack;
+    volatile uint32_t *limit = (volatile uint32_t *)(sp - 64u); /* safety margin */
+
+    while (p < limit) *p++ = CANARY_WORD;
+}
+
+/* Scan from _sstack upward; return max bytes ever used by the stack. */
+static uint32_t stack_high_water_bytes(void)
+{
+    volatile uint32_t *p   = (volatile uint32_t *)&_sstack;
+    volatile uint32_t *top = (volatile uint32_t *)&_estack;
+    while (p < top && *p == CANARY_WORD) p++;
+    return (uint32_t)((uintptr_t)top - (uintptr_t)p);
+}
+
+/* Returns 0 if any of the lowest 4 canary words have been overwritten. */
+static int stack_bottom_intact(void)
+{
+    volatile uint32_t *p = (volatile uint32_t *)&_sstack;
+    for (int i = 0; i < 4; i++) {
+        if (p[i] != CANARY_WORD) return 0;
+    }
+    return 1;
+}
+
 void show_sys(void) {
     LL_RCC_ClocksTypeDef clocks;
     LL_RCC_GetSystemClocksFreq(&clocks);
@@ -18,6 +66,17 @@ void show_sys(void) {
     print("PCLK2:   "); printDec(clocks.PCLK2_Frequency  / 1000000); print(" MHz"); printCr();
     print("uptime:  "); printDec(get_ticks());                        print(" ticks"); printCr();
     show_timer();
+    printCr();
+
+    uint32_t total = (uint32_t)&_estack - (uint32_t)&_sstack;
+    uint32_t hwm   = stack_high_water_bytes();
+    print("stack:   ");
+    if (stack_bottom_intact()) {
+        print("OK  hwm="); printDec(hwm);
+        print("/");        printDec(total); print(" B");
+    } else {
+        print("*** OVERFLOW DETECTED ***");
+    }
 }
 
 // ── Hardware timer survey ─────────────────────────────────────────────────────
