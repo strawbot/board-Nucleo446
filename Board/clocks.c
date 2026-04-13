@@ -7,6 +7,7 @@
 #include "project_defs.h"
 #include "tim.h"
 #include "stm32f4xx_ll_rtc.h"
+#include "rev.h"
 #include <time.h>
 #include <stdlib.h>
 #include <string.h>
@@ -128,6 +129,8 @@ void init_clocks() {
 	LL_TIM_EnableCounter(TIM5);
 	later(blink_leds);
 	namedAction(blink_leds);
-	print("\nBuilt: "), print(__TIMESTAMP__);
-	set_utc(timestamp_to_utc(__TIMESTAMP__));
+	print("\nBuilt: "), print(BUILD_TS);
+    Long utc = timestamp_to_utc(BUILD_TS);
+    print("  utc: "),printuDec(utc);
+	set_utc(utc);
 }

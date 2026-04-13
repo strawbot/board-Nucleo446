@@ -243,39 +243,31 @@ void TIM2_IRQHandler(void)
 }
 
 /**
+  * @brief This function handles USART1 global interrupt.
+  */
+void USART1_IRQHandler(void)
+{
+  /* USER CODE BEGIN USART1_IRQn 0 */
+  void usart1_irq();
+  usart1_irq();
+  /* USER CODE END USART1_IRQn 0 */
+  /* USER CODE BEGIN USART1_IRQn 1 */
+
+  /* USER CODE END USART1_IRQn 1 */
+}
+
+/**
   * @brief This function handles USART2 global interrupt.
   */
 void USART2_IRQHandler(void)
 {
   /* USER CODE BEGIN USART2_IRQn 0 */
-  if (LL_USART_IsActiveFlag_RXNE(USART2) && LL_USART_IsEnabledIT_RXNE(USART2))
-    usart2_rx_irq();
-  if (LL_USART_IsActiveFlag_TXE(USART2)  && LL_USART_IsEnabledIT_TXE(USART2))
-    usart2_tx_irq();
-  if (LL_USART_IsActiveFlag_TC(USART2)   && LL_USART_IsEnabledIT_TC(USART2))
-    usart2_tc_irq();
+  void usart2_irq();
+  usart2_irq();
   /* USER CODE END USART2_IRQn 0 */
   /* USER CODE BEGIN USART2_IRQn 1 */
 
   /* USER CODE END USART2_IRQn 1 */
-}
-
-/**
-  * @brief This function handles USART1 global interrupt (PPP serial link).
-  */
-void USART1_IRQHandler(void)
-{
-  /* USER CODE BEGIN USART1_IRQn 0 */
-  if (LL_USART_IsActiveFlag_RXNE(USART1) && LL_USART_IsEnabledIT_RXNE(USART1))
-    usart1_rx_irq();
-  if (LL_USART_IsActiveFlag_TXE(USART1)  && LL_USART_IsEnabledIT_TXE(USART1))
-    usart1_tx_irq();
-  if (LL_USART_IsActiveFlag_TC(USART1)   && LL_USART_IsEnabledIT_TC(USART1))
-    usart1_tc_irq();
-  /* USER CODE END USART1_IRQn 0 */
-  /* USER CODE BEGIN USART1_IRQn 1 */
-
-  /* USER CODE END USART1_IRQn 1 */
 }
 
 /**

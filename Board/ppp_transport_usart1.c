@@ -183,3 +183,14 @@ void ppp_usart1_transport_init(void)
 {
     LL_USART_EnableIT_RXNE(USART1);
 }
+
+// irq handler
+void usart1_irq() {
+    if (LL_USART_IsActiveFlag_RXNE(USART1) && LL_USART_IsEnabledIT_RXNE(USART1))
+        usart1_rx_irq();
+    if (LL_USART_IsActiveFlag_TXE(USART1)  && LL_USART_IsEnabledIT_TXE(USART1))
+        usart1_tx_irq();
+    if (LL_USART_IsActiveFlag_TC(USART1)   && LL_USART_IsEnabledIT_TC(USART1))
+        usart1_tc_irq();
+}
+
