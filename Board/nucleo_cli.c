@@ -11,52 +11,85 @@
 
 /* ── Stack overflow detection ────────────────────────────────────────────────
  *
- * The linker exports _sstack (bottom of stack region) and _estack (top /
- * initial SP).  On Cortex-M the stack grows downward, so _sstack is where
- * overflow hits first.
+ * stack_canary_init() — call as early as possible in main().
+ *   Fills from _sstack up to just below the current SP with 0xDEADBEEF.
+ *   _sstack is the linker-defined bottom of free RAM (end of BSS).
+ *   _estack is the top of RAM / initial SP.
+ *   _Min_Stack_Size is the developer's configured stack budget.
  *
- * stack_canary_init() fills the entire unused portion of the stack with
- * 0xDEADBEEF as early as possible in main().  After that:
- *   - stack_bottom_intact()   → returns 0 if SP ever went below _sstack
- *   - stack_high_water_bytes()→ scans from _sstack upward for the first
- *                               non-canary word; difference from _estack
- *                               gives max bytes ever used (high-water mark)
+ * stack_check() — single pass from _sstack toward _estack, four outcomes:
+ *
+ *   STACK_OK       canary intact at _sstack; hwm within _Min_Stack_Size
+ *   STACK_WARN     canary intact; hwm > _Min_Stack_Size (used free RAM above
+ *                  the budget — no BSS corruption yet)
+ *   STACK_OVERFLOW no canary at _sstack; canary resumes higher up — stack
+ *                  reached into BSS; incursion depth and hwm both reported
+ *   STACK_CRITICAL no canary found from _sstack up to current SP — stack
+ *                  has consumed all free RAM; data may be corrupted
  */
 #define CANARY_WORD  0xDEADBEEFu
 
-extern uint32_t _sstack;   /* linker: bottom of stack region */
-extern uint32_t _estack;   /* linker: top of stack (initial SP) */
-extern uint32_t _Min_Stack_Size; // hopefully the stack size declared
+extern uint32_t _sstack;        /* linker: bottom of free RAM (end of BSS) */
+extern uint32_t _estack;        /* linker: top of RAM / initial SP          */
+extern uint32_t _Min_Stack_Size;/* linker: configured stack budget (bytes)  */
 
 void stack_canary_init(void)
 {
     uint32_t sp;
     __asm volatile ("mov %0, sp" : "=r" (sp));
-
     volatile uint32_t *p     = (volatile uint32_t *)&_sstack;
-    volatile uint32_t *limit = (volatile uint32_t *)(sp - 64u); /* safety margin */
-
+    volatile uint32_t *limit = (volatile uint32_t *)(sp - 64u);
     while (p < limit) *p++ = CANARY_WORD;
 }
 
-/* Scan from _sstack upward; return max bytes ever used by the stack. */
-static uint32_t stack_high_water_bytes(void)
-{
-    volatile uint32_t *p   = (volatile uint32_t *)&_sstack;
-    volatile uint32_t *top = (volatile uint32_t *)&_estack;
-    while (p < top && *p == CANARY_WORD) p++;
-    return (uint32_t)((uintptr_t)top - (uintptr_t)p);
-}
+typedef enum { STACK_OK, STACK_WARN, STACK_OVERFLOW, STACK_CRITICAL } stack_status_t;
 
-/* Returns 0 if any of the lowest 4 canary words have been overwritten. */
-static int stack_bottom_intact(void)
+typedef struct {
+    stack_status_t status;
+    uint32_t hwm;        /* bytes used from _estack downward (high-water mark) */
+    uint32_t incursion;  /* bytes below _sstack overwritten (OVERFLOW/CRITICAL) */
+    uint32_t limit;      /* _Min_Stack_Size — the configured budget             */
+} stack_info_t;
+
+static stack_info_t stack_check(void)
 {
-    volatile uint32_t *p = (volatile uint32_t *)&_sstack;
-    for (int i = 0; i < 4; i++) {
-        print(".");
-        if (p[i] != CANARY_WORD) return 0;
+    stack_info_t si;
+    si.limit     = (uint32_t)&_Min_Stack_Size;
+    si.incursion = 0;
+
+    volatile uint32_t *bot = (volatile uint32_t *)&_sstack;
+    volatile uint32_t *top = (volatile uint32_t *)&_estack;
+    volatile uint32_t *p   = bot;
+
+    if (*p == CANARY_WORD) {
+        /* Bottom intact — scan up to find first non-canary word = HWM     */
+        while (p < top && *p == CANARY_WORD) p++;
+        si.hwm    = (uint32_t)((uintptr_t)top - (uintptr_t)p);
+        si.status = (si.hwm > si.limit) ? STACK_WARN : STACK_OK;
+    } else {
+        /* No canary at bottom — scan up to first canary or current SP     */
+        uint32_t sp_val;
+        __asm volatile ("mov %0, sp" : "=r" (sp_val));
+        volatile uint32_t *sp_ptr = (volatile uint32_t *)sp_val;
+
+        while (p < sp_ptr && *p != CANARY_WORD) p++;
+
+        if (p >= sp_ptr) {
+            /* No canary found up to SP — stack consumed all free RAM      */
+            si.incursion = (uint32_t)((uintptr_t)sp_ptr - (uintptr_t)bot);
+            si.hwm       = (uint32_t)((uintptr_t)top    - (uintptr_t)bot);
+            si.status    = STACK_CRITICAL;
+        } else {
+            /* Canary resumes at p — incursion into BSS quantified;
+             * continue scanning to find where canary gives way to
+             * live stack data and measure HWM                             */
+            si.incursion = (uint32_t)((uintptr_t)p - (uintptr_t)bot);
+            while (p < top && *p == CANARY_WORD) p++;
+            si.hwm    = (uint32_t)((uintptr_t)top - (uintptr_t)p);
+            si.status = STACK_OVERFLOW;
+        }
     }
-    return 1;
+    return si;
 }
 
 void show_sys(void) {
@@ -70,23 +103,27 @@ void show_sys(void) {
     show_timer();
     printCr();
 
-    /* _Min_Stack_Size: linker symbol whose *address* is the configured budget.
-     * hwm is shown against this limit so the fraction is meaningful.
-     * The canary at _sstack (end of BSS) catches overflow into data/BSS
-     * regardless of the budget — both conditions are reported separately.  */
-    uint32_t limit = (uint32_t)&_Min_Stack_Size;
-    uint32_t hwm   = stack_high_water_bytes();
+    stack_info_t si = stack_check();
     print("stack:   ");
-    if (!stack_bottom_intact()) {
-        print("*** OVERFLOW into BSS ***  hwm="); printDec(hwm);
-        print("/"); printDec(limit); print(" B");
-        pdump((Byte *)&_sstack, 10);
-    } else if (hwm > limit) {
-        print("WARNING hwm="); printDec(hwm);
-        print("/"); printDec(limit); print(" B  exceeds _Min_Stack_Size");
-    } else {
-        print("OK  hwm="); printDec(hwm);
-        print("/"); printDec(limit); print(" B");
+    switch (si.status) {
+    case STACK_OK:
+        print("OK  hwm="); printDec(si.hwm);
+        print("/"); printDec(si.limit); print(" B");
+        break;
+    case STACK_WARN:
+        print("WARNING  hwm="); printDec(si.hwm);
+        print("/"); printDec(si.limit); print(" B  exceeds _Min_Stack_Size");
+        break;
+    case STACK_OVERFLOW:
+        print("OVERFLOW  "); printDec(si.incursion); print("B into BSS");
+        print("  hwm="); printDec(si.hwm);
+        print("/"); printDec(si.limit); print(" B");
+        pdump((Byte *)&_sstack, si.incursion < 40u ? si.incursion : 40u);
+        break;
+    case STACK_CRITICAL:
+        print("CRITICAL  stack consumed all free RAM");
+        print("  incursion>="); printDec(si.incursion); print("B");
+        break;
     }
     printCr();
 }
