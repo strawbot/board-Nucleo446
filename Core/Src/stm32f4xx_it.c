@@ -208,7 +208,7 @@ void SysTick_Handler(void)
 void DMA1_Stream5_IRQHandler(void)
 {
   /* USER CODE BEGIN DMA1_Stream5_IRQn 0 */
-
+  usart2_dma_irq();
   /* USER CODE END DMA1_Stream5_IRQn 0 */
   /* USER CODE BEGIN DMA1_Stream5_IRQn 1 */
 
