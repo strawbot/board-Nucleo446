@@ -1,4 +1,4 @@
-// discovery_cli.c — CLI command implementations for the Discovery board.
+// nucleo_cli.c — CLI command implementations for the Nucleo446 board.
 // All functions are void(void) — output via print() / printers.h to emitq.
 
 #include <stdbool.h>
@@ -9,88 +9,9 @@
 #include "stm32f4xx_ll_rcc.h"
 #include "nucleo_cli.h"
 
-/* ── Stack overflow detection ────────────────────────────────────────────────
- *
- * stack_canary_init() — call as early as possible in main().
- *   Fills from _sstack up to just below the current SP with 0xDEADBEEF.
- *   _sstack is the linker-defined bottom of free RAM (end of BSS).
- *   _estack is the top of RAM / initial SP.
- *   _Min_Stack_Size is the developer's configured stack budget.
- *
- * stack_check() — single pass from _sstack toward _estack, four outcomes:
- *
- *   STACK_OK       canary intact at _sstack; hwm within _Min_Stack_Size
- *   STACK_WARN     canary intact; hwm > _Min_Stack_Size (used free RAM above
- *                  the budget — no BSS corruption yet)
- *   STACK_OVERFLOW no canary at _sstack; canary resumes higher up — stack
- *                  reached into BSS; incursion depth and hwm both reported
- *   STACK_CRITICAL no canary found from _sstack up to current SP — stack
- *                  has consumed all free RAM; data may be corrupted
- */
-#define CANARY_WORD  0xDEADBEEFu
-
-extern uint32_t _sstack;        /* linker: bottom of free RAM (end of BSS) */
-extern uint32_t _estack;        /* linker: top of RAM / initial SP          */
-extern uint32_t _Min_Stack_Size;/* linker: configured stack budget (bytes)  */
-
-void stack_canary_init(void)
-{
-    uint32_t sp;
-    __asm volatile ("mov %0, sp" : "=r" (sp));
-    volatile uint32_t *p     = (volatile uint32_t *)&_sstack;
-    volatile uint32_t *limit = (volatile uint32_t *)(sp - 64u);
-    while (p < limit) *p++ = CANARY_WORD;
-}
-
-typedef enum { STACK_OK, STACK_WARN, STACK_OVERFLOW, STACK_CRITICAL } stack_status_t;
-
-typedef struct {
-    stack_status_t status;
-    uint32_t hwm;        /* bytes used from _estack downward (high-water mark) */
-    uint32_t incursion;  /* bytes below _sstack overwritten (OVERFLOW/CRITICAL) */
-    uint32_t limit;      /* _Min_Stack_Size — the configured budget             */
-} stack_info_t;
-
-static stack_info_t stack_check(void)
-{
-    stack_info_t si;
-    si.limit     = (uint32_t)&_Min_Stack_Size;
-    si.incursion = 0;
-
-    volatile uint32_t *bot = (volatile uint32_t *)&_sstack;
-    volatile uint32_t *top = (volatile uint32_t *)&_estack;
-    volatile uint32_t *p   = bot;
-
-    if (*p == CANARY_WORD) {
-        /* Bottom intact — scan up to find first non-canary word = HWM     */
-        while (p < top && *p == CANARY_WORD) p++;
-        si.hwm    = (uint32_t)((uintptr_t)top - (uintptr_t)p);
-        si.status = (si.hwm > si.limit) ? STACK_WARN : STACK_OK;
-    } else {
-        /* No canary at bottom — scan up to first canary or current SP     */
-        uint32_t sp_val;
-        __asm volatile ("mov %0, sp" : "=r" (sp_val));
-        volatile uint32_t *sp_ptr = (volatile uint32_t *)sp_val;
-
-        while (p < sp_ptr && *p != CANARY_WORD) p++;
-
-        if (p >= sp_ptr) {
-            /* No canary found up to SP — stack consumed all free RAM      */
-            si.incursion = (uint32_t)((uintptr_t)sp_ptr - (uintptr_t)bot);
-            si.hwm       = (uint32_t)((uintptr_t)top    - (uintptr_t)bot);
-            si.status    = STACK_CRITICAL;
-        } else {
-            /* Canary resumes at p — incursion into BSS quantified;
-             * continue scanning to find where canary gives way to
-             * live stack data and measure HWM                             */
-            si.incursion = (uint32_t)((uintptr_t)p - (uintptr_t)bot);
-            while (p < top && *p == CANARY_WORD) p++;
-            si.hwm    = (uint32_t)((uintptr_t)top - (uintptr_t)p);
-            si.status = STACK_OVERFLOW;
-        }
-    }
-    return si;
-}
+// Stack overflow detection is provided by Robot/diagnostics/canary.
+// See Robot/README.md for the linker-symbol contract.
+#include "canary.h"
 
 void show_sys(void) {
     LL_RCC_ClocksTypeDef clocks;
@@ -103,28 +24,8 @@ void show_sys(void) {
     show_timer();
     printCr();
 
-    stack_info_t si = stack_check();
     print("stack:   ");
-    switch (si.status) {
-    case STACK_OK:
-        print("OK  hwm="); printDec(si.hwm);
-        print("/"); printDec(si.limit); print(" B");
-        break;
-    case STACK_WARN:
-        print("WARNING  hwm="); printDec(si.hwm);
-        print("/"); printDec(si.limit); print(" B  exceeds _Min_Stack_Size");
-        break;
-    case STACK_OVERFLOW:
-        print("OVERFLOW  "); printDec(si.incursion); print("B into BSS");
-        print("  hwm="); printDec(si.hwm);
-        print("/"); printDec(si.limit); print(" B");
-        pdump((Byte *)&_sstack, si.incursion < 40u ? si.incursion : 40u);
-        break;
-    case STACK_CRITICAL:
-        print("CRITICAL  stack consumed all free RAM");
-        print("  incursion>="); printDec(si.incursion); print("B");
-        break;
-    }
+    stack_render(stack_check());
     printCr();
 }
 

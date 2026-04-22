@@ -38,6 +38,7 @@
 									<listOptionValue builtIn="false" value="&quot;${workspace_loc:/${ProjName}/Middlewares}&quot;"/>
 									<listOptionValue builtIn="false" value="&quot;${workspace_loc:/${ProjName}/Middlewares/Third_Party/lwIP/src/include}&quot;"/>
 									<listOptionValue builtIn="false" value="&quot;${workspace_loc:/${ProjName}/Middlewares/lwIP}&quot;"/>
+									<listOptionValue builtIn="false" value="&quot;${workspace_loc:/${ProjName}/Robot/diagnostics/canary}&quot;"/>
 								</option>
 								<inputType id="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.assembler.input.2077525950" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.assembler.input"/>
 							</tool>
@@ -82,6 +83,7 @@
 									<listOptionValue builtIn="false" value="../Middlewares/Third_Party/SICS_Network_LwIP/LwIP/src/include/compat/posix/sys/"/>
 									<listOptionValue builtIn="false" value="../Middlewares/Third_Party/SICS_Network_LwIP/LwIP/src/include/compat/posix/net/"/>
 									<listOptionValue builtIn="false" value="../Middlewares/Third_Party/SICS_Network_LwIP/LwIP/src/include/compat/posix/arpa/"/>
+									<listOptionValue builtIn="false" value="&quot;${workspace_loc:/${ProjName}/Robot/diagnostics/canary}&quot;"/>
 								</option>
 								<inputType id="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.input.c.1042476677" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.input.c"/>
 							</tool>
@@ -150,6 +152,7 @@
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Core"/>
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Drivers"/>
 						<entry excluding="Third_Party/lwIP/src/apps/tftp|Third_Party/lwIP/src/apps/snmp|Third_Party/lwIP/src/apps/smtp|Third_Party/lwIP/src/apps/netbiosns|Third_Party/lwIP/src/apps/mqtt|Third_Party/lwIP/src/apps/mdns|Third_Party/lwIP/src/apps/lwiperf|Third_Party/lwIP/src/apps/http|Third_Party/lwIP/src/apps/altcp_tls|Third_Party/lwIP/contrib|Third_Party/lwIP/doc|Third_Party/lwIP/test" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Middlewares"/>
+						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Robot"/>
 						<entry excluding="timestamp.c|printersHost.c|hash_32.c|TimbreUnitTests" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="TimbreOS"/>
 					</sourceEntries>
 				</configuration>
@@ -190,6 +193,7 @@
 									<listOptionValue builtIn="false" value="&quot;${workspace_loc:/${ProjName}/Middlewares}&quot;"/>
 									<listOptionValue builtIn="false" value="&quot;${workspace_loc:/${ProjName}/Middlewares/Third_Party/lwIP/src/include}&quot;"/>
 									<listOptionValue builtIn="false" value="&quot;${workspace_loc:/${ProjName}/Middlewares/lwIP}&quot;"/>
+									<listOptionValue builtIn="false" value="&quot;${workspace_loc:/${ProjName}/Robot/diagnostics/canary}&quot;"/>
 								</option>
 								<inputType id="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.assembler.input.88396084" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.assembler.input"/>
 							</tool>
@@ -232,6 +236,7 @@
 									<listOptionValue builtIn="false" value="../Middlewares/Third_Party/SICS_Network_LwIP/LwIP/src/include/compat/posix/sys/"/>
 									<listOptionValue builtIn="false" value="../Middlewares/Third_Party/SICS_Network_LwIP/LwIP/src/include/compat/posix/net/"/>
 									<listOptionValue builtIn="false" value="../Middlewares/Third_Party/SICS_Network_LwIP/LwIP/src/include/compat/posix/arpa/"/>
+									<listOptionValue builtIn="false" value="&quot;${workspace_loc:/${ProjName}/Robot/diagnostics/canary}&quot;"/>
 								</option>
 								<inputType id="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.input.c.1498552604" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.input.c"/>
 							</tool>
@@ -262,6 +267,7 @@
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Core"/>
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Drivers"/>
 						<entry excluding="Third_Party/lwIP/src/apps/tftp|Third_Party/lwIP/src/apps/snmp|Third_Party/lwIP/src/apps/smtp|Third_Party/lwIP/src/apps/netbiosns|Third_Party/lwIP/src/apps/mqtt|Third_Party/lwIP/src/apps/mdns|Third_Party/lwIP/src/apps/lwiperf|Third_Party/lwIP/src/apps/http|Third_Party/lwIP/src/apps/altcp_tls|Third_Party/lwIP/contrib|Third_Party/lwIP/doc|Third_Party/lwIP/test" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Middlewares"/>
+						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Robot"/>
 						<entry excluding="timestamp.c|printersHost.c|hash_32.c|TimbreUnitTests" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="TimbreOS"/>
 					</sourceEntries>
 				</configuration>
@@ -284,4 +290,5 @@
 		</scannerConfigBuildInfo>
 	</storageModule>
 	<storageModule moduleId="org.eclipse.cdt.make.core.buildtargets"/>
+	<storageModule moduleId="refreshScope"/>
 </cproject>

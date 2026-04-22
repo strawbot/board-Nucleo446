@@ -80,6 +80,8 @@ target_link_libraries(lwip_ppp PUBLIC stm32cubemx)
 # toolchain's default include search path.
 set(BOARD_INCLUDE_DIR
     ${CMAKE_CURRENT_SOURCE_DIR}/Board
+    # Robot/ — board-independent shared modules.  See ../Robot/README.md.
+    ${CMAKE_CURRENT_SOURCE_DIR}/../Robot/diagnostics/canary
     # ${CMAKE_CURRENT_SOURCE_DIR}/../tea/include   # <-- uncomment and adjust
     #                                              #     if needed
 )
@@ -96,6 +98,8 @@ set(BOARD_SOURCES
     # PPP transport and netif (new)
     ${CMAKE_CURRENT_SOURCE_DIR}/Board/ppp_transport_usart1.c
     ${CMAKE_CURRENT_SOURCE_DIR}/Board/ppp_netif.c
+    # Robot/ shared modules opted into by this board.
+    ${CMAKE_CURRENT_SOURCE_DIR}/../Robot/diagnostics/canary/canary.c
 )
 
 # Create an executable object type
