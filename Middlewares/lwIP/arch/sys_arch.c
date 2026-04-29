@@ -2,9 +2,14 @@
  * @file  arch/sys_arch.c
  * @brief lwIP NO_SYS=1 platform services: time, critical sections, PRNG.
  *
- * SysTick is configured for 1 ms by LL_Init1msTick(84000000) in
- * SystemClock_Config().  lwip_ms_ticks is incremented by SysTick_Handler
- * in stm32f4xx_it.c; sys_now() reads it.
+ * Time source: TIM5 is a free-running 32-bit counter clocked at 100 µs per
+ * tick (initialised by init_clocks() in clocks.c).  SysTick is DISABLED by
+ * init_clocks() because the tea event scheduler owns that resource.
+ * sys_now() divides TIM5->CNT by 10 to produce milliseconds.
+ *
+ * NOTE: do NOT use lwip_ms_ticks / SysTick for timing.  SysTick_Handler
+ * never fires; lwip_ms_ticks stays at 0.  The extern declaration in
+ * stm32f4xx_it.c is kept for build compatibility but is effectively dead.
  *
  * sys_arch_protect() / sys_arch_unprotect() save and restore the PRIMASK
  * register, giving lwIP a nestable critical section on bare metal.
@@ -15,16 +20,22 @@
 #include "lwip/opt.h"
 #include "arch/sys_arch.h"
 #include "cmsis_gcc.h"
+#include "stm32f4xx_ll_tim.h"   /* LL_TIM_GetCounter()                       */
 #include <stdint.h>
 
 /* ── sys_now ─────────────────────────────────────────────────────────────── */
 
-/* Millisecond tick counter — incremented in SysTick_Handler */
-volatile uint32_t lwip_ms_ticks = 0;
-
+/*
+ * TIM5 is a free-running 32-bit counter at 100 µs per tick.
+ * Dividing by 10 gives milliseconds.  Wraps after ~4.9 days — acceptable
+ * for embedded PPP; lwIP uses overflow-safe TIME_LESS_THAN comparisons.
+ *
+ * SysTick is disabled (init_clocks() clears SysTick->CTRL), so the old
+ * lwip_ms_ticks approach is permanently broken on this platform.
+ */
 uint32_t sys_now(void)
 {
-    return lwip_ms_ticks;
+    return LL_TIM_GetCounter(TIM5) / 10u;
 }
 
 /* ── sys_arch_protect / sys_arch_unprotect ───────────────────────────────── */
@@ -56,7 +67,7 @@ void sys_arch_unprotect(sys_prot_t pval)
 
 u32_t sys_jiffies(void)
 {
-    return lwip_ms_ticks;
+    return LL_TIM_GetCounter(TIM5);   /* raw 100 µs ticks — good entropy      */
 }
 
 /* ── lwip_rand32 ─────────────────────────────────────────────────────────── */
@@ -69,7 +80,7 @@ u32_t sys_jiffies(void)
 uint32_t lwip_rand32(void)
 {
     static uint32_t s = 0;
-    if (s == 0) s = lwip_ms_ticks | 1u;   /* seed; avoid zero state */
+    if (s == 0) s = LL_TIM_GetCounter(TIM5) | 1u;   /* seed; avoid zero state */
     s ^= s << 13;
     s ^= s >> 17;
     s ^= s << 5;

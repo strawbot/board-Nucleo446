@@ -17,13 +17,26 @@
  * Addresses are negotiated via IPCP.  The STM32 side requests 0.0.0.0 and
  * accepts whatever the peer (pppd) assigns.  On the host, run pppd as:
  *
- *   sudo pppd /dev/tty.usbserial-xxx 921600 10.0.0.1:10.0.0.2 noauth local nodetach
+ *   sudo pppd /dev/tty.usbserial-xxx 115200 10.0.0.1:10.0.0.2 \
+ *       noauth local nodetach                                   \
+ *       persist maxfail 0 holdoff 3                             \
+ *       lcp-echo-interval 5 lcp-echo-failure 3
  *
  * where 10.0.0.1 is the host end and 10.0.0.2 is assigned to the STM32.
  *
+ * "persist" keeps pppd alive after any disconnect.
+ * "lcp-echo-interval 5 lcp-echo-failure 3" is essential: if the board
+ * reboots while pppd is in RUNNING, pppd's echo requests go unanswered,
+ * pppd declares the peer dead after ~15 s, terminates, and sends a fresh
+ * LCP ConfReq on the next attempt — which the board (passive/OPT_SILENT)
+ * responds to and the connection re-establishes automatically.
+ *
  * ── Link-down handling ───────────────────────────────────────────────────
- * If the link drops (PPPERR_CONNECT or PPPERR_PEERDEAD) ppp_connect() is
- * called again with a short hold-off to renegotiate automatically.
+ * If the link drops for any reason (PPPERR_CONNECT, PPPERR_PEERDEAD, …)
+ * ppp_connect() is called again with a short hold-off.  The board's own
+ * LCP echo (interval=5 s, fails=3) detects a silent pppd within ~15 s and
+ * fires PPPERR_PEERDEAD, so reconnection is fully automatic in both
+ * directions.
  */
 
 #include "lwip/opt.h"
@@ -84,6 +97,10 @@ static u32_t ppp_output_cb(ppp_pcb *pcb, const void *data, u32_t len, void *ctx)
 {
     (void)pcb;
     (void)ctx;
+    static uint32_t s_tx_count = 0;
+    print("[TX] call="); printDec(++s_tx_count);
+    print(" len=");      printDec(len);
+    printCr();
     ppp_usart1_output((const uint8_t *)data, len);
     return len;
 }
@@ -145,27 +162,59 @@ static void ppp_link_status_cb(ppp_pcb *pcb, int err_code, void *ctx)
     }
 }
 
-/* ── ppp_timer_action — self-rescheduling lwIP timer driver ──────────────
+/* ── lwip_reschedule_check / ppp_timer_action ────────────────────────────
  *
- * Calls sys_check_timeouts() to service all expired lwIP timers, then asks
- * lwIP exactly when the next timer is due (sys_timeouts_sleeptime()) and
- * reschedules itself for that moment via in(msec(...)).
+ * lwIP (NO_SYS=1) maintains an internal list of pending timeouts and
+ * provides sys_check_timeouts() to fire any that have expired, plus
+ * sys_timeouts_sleeptime() to report when the next one is due.
  *
- * This means the CPU is only woken for lwIP work when lwIP actually needs
- * it — no polling.  The 1-second cap prevents the action from going silent
- * indefinitely during idle periods when no PPP timers are pending.
+ * In this event-driven system we must NOT poll:  ppp_timer_action should
+ * only be on the tea queue when lwIP actually has a pending timer.
  *
- * The chain is started by ppp_netif_init() via later() and runs forever.
+ * lwip_reschedule_check() is the single scheduling gate:
+ *   — if ppp_timer_action is already queued, it does nothing (the
+ *     existing entry will service all timers due at that time).
+ *   — if no timers are pending (INFINITE), it does nothing.
+ *   — otherwise it places ppp_timer_action on the tea queue for exactly
+ *     when the next lwIP timer fires.
+ *
+ * It is called from two places:
+ *   1. ppp_netif_feed() — after pppos_input(), which may have registered
+ *      new lwIP timeouts (FSM ConfReq retransmit, echo, …).
+ *   2. ppp_timer_action() itself — after sys_check_timeouts() fires
+ *      callbacks that re-arm their own timers (retransmit chain).
+ *
+ * s_timer_pending is a plain bool (not volatile) because both callers run
+ * inside tea actions — never concurrently with each other.  ISRs do not
+ * touch it.
  */
+static bool s_timer_pending = false;
+
+static void ppp_timer_action(void);   /* forward — defined immediately below  */
+
+static void lwip_reschedule_check(void)
+{
+    if (s_timer_pending) return;        /* action already on the tea queue      */
+    uint32_t sleep_ms = sys_timeouts_sleeptime();
+    if (sleep_ms == SYS_TIMEOUTS_SLEEPTIME_INFINITE) return; /* nothing pending */
+    s_timer_pending = true;
+    if (sleep_ms == 0)
+        later(ppp_timer_action);
+    else
+        in(msec(sleep_ms), ppp_timer_action);
+}
+
 static void ppp_timer_action(void)
 {
-    /* Print IPCP FSM state every ~5 seconds while link is not RUNNING.
-     * Cycle counter increments once per ppp_timer_action call (≤1 s each). */
+    s_timer_pending = false;            /* we are the scheduled wake-up         */
+
+    /* Periodic diagnostic: print FSM state every ~5 firings while not RUNNING.
+     * Each firing is exactly when lwIP needs attention, so the interval varies
+     * but is roughly fsm_timeout_time (3 s default) during LCP/IPCP.          */
     static uint8_t s_tick;
     if (++s_tick >= 5 && s_ppp->phase != PPP_PHASE_RUNNING) {
         s_tick = 0;
         print("[PPP] ph="); print(PHASE_NAME(s_ppp->phase));
-        /* During LCP (ESTABLISH) show the LCP FSM; otherwise show IPCP.    */
         if (s_ppp->phase <= PPP_PHASE_ESTABLISH) {
             print(" lcp=");  printDec(s_ppp->lcp_fsm.state);
             print(" rtx=");  printDec(s_ppp->lcp_fsm.retransmits);
@@ -176,20 +225,8 @@ static void ppp_timer_action(void)
         printCr();
     }
 
-    sys_check_timeouts();
-
-    uint32_t sleep_ms = sys_timeouts_sleeptime();
-
-    /* Cap at 1 s: keeps the chain alive when lwIP reports no pending
-     * timers (INFINITE = 0xFFFFFFFF), and bounds worst-case wakeup
-     * latency for any new timer created after the last reschedule.        */
-    if (sleep_ms > 1000) sleep_ms = 1000;
-
-    if (sleep_ms == 0) {
-        later(ppp_timer_action);            /* already due: next cycle      */
-    } else {
-        in(msec(sleep_ms), ppp_timer_action);
-    }
+    sys_check_timeouts();               /* fire any expired lwIP timers         */
+    lwip_reschedule_check();            /* reschedule for the next due timer    */
 }
 
 /* ── ppp_netif_init ──────────────────────────────────────────────────────
@@ -254,28 +291,59 @@ void ppp_netif_init(void)
      * Pair this with "ms-dns <addr>" on the pppd command line.     */
     ppp_set_usepeerdns(s_ppp, 1);
 
-    /* macOS timing fix for LCP: same issue as IPCP above.
+    /* macOS timing fix for LCP: keep OPT_SILENT so the board never sends
+     * the first LCP ConfReq.
      *
-     * The macOS kernel PPP driver discards the first frame that arrives
-     * on a freshly-opened serial port — the board's immediate LCP ConfReq
-     * lands in that window and is silently dropped.  pppd eventually sends
-     * its own LCP ConfReq; with OPT_SILENT the board will respond to that
-     * rather than re-sending ConfReqs that may also be dropped.
+     * With pppd using "persist", the serial port is closed and reopened on
+     * every reconnect cycle.  macOS drops the first frame that arrives on a
+     * freshly-opened PPP serial port.  If the board fires LCP ConfReq
+     * immediately (or sends ConfAck as its first frame), macOS drops it,
+     * pppd never receives the ConfAck, retransmits its own ConfReq, the
+     * board's FSM yo-yos between OPENED and REQSENT, and pppd eventually
+     * times out with "LCP: timeout sending Config-Requests".
      *
-     * With both FSMs passive the entire negotiation is driven by pppd,
-     * which is already running and ready before any frame needs forwarding.*/
+     * OPT_SILENT avoids this entirely: the board's LCP FSM stays in STOPPED
+     * and only wakes when pppd's ConfReq arrives.  By that point the macOS
+     * driver has already initialised (it just received pppd's ConfReq), so
+     * the board's ConfAck goes through cleanly.
+     *
+     * ── Reconnection when the board reboots ─────────────────────────────
+     * If the board reboots while pppd is in RUNNING, pppd will not send a
+     * new ConfReq on its own — which would deadlock with OPT_SILENT.  This
+     * is solved on the host side: run pppd with
+     *   lcp-echo-interval 5  lcp-echo-failure 3
+     * pppd sends echo-requests every 5 s; after 3 with no reply it declares
+     * the peer dead, terminates the session, and (with "persist") immediately
+     * opens a fresh LCP session with a new ConfReq.  The board, sitting
+     * passively in STOPPED, responds and the connection re-establishes
+     * within ~15–20 s of the reboot.                                       */
     s_ppp->lcp_fsm.flags |= OPT_SILENT;
+
+    /* LCP keepalive on the board side: detect when pppd has gone silent
+     * (crash, SIGKILL, cable pull) and trigger reconnection automatically.
+     * Sends LCP echo-request every 5 s while RUNNING; 3 consecutive
+     * failures → PPPERR_PEERDEAD → ppp_link_status_cb calls ppp_connect().
+     *
+     * Complements pppd's lcp-echo on the host side: together they ensure
+     * that a dead peer is detected within ~15 s regardless of which end
+     * stopped responding first.                                            */
+    s_ppp->settings.lcp_echo_interval = 5;
+    s_ppp->settings.lcp_echo_fails    = 3;
 
     /* Make the PPP interface the default route for all outgoing traffic.  */
     ppp_set_default(s_ppp);
 
-    /* Start LCP negotiation immediately (hold-off = 0 seconds).           */
+    /* Start LCP negotiation immediately (hold-off = 0 seconds).
+     * The board is passive (OPT_SILENT above) so there is nothing to send
+     * yet — it simply waits for pppd's first ConfReq.                    */
     ppp_connect(s_ppp, 0);
 
-    /* Kick off the self-rescheduling timer action.  From here on it drives
-     * itself — no polling from the main loop is needed.                   */
-    later(ppp_timer_action);
+    /* Schedule ppp_timer_action for any lwIP timers that lwip_init() or
+     * ppp_connect() may have registered (cyclic TCP/IP timers, hold-off,
+     * etc.).  If none are pending yet this is a no-op; ppp_netif_feed()
+     * will schedule it when the first RX packet triggers a timeout.      */
     namedAction(ppp_timer_action);
+    lwip_reschedule_check();
 }
 
 /* ── show_ppp — CLI command: print PPP link status ───────────────────────
@@ -317,9 +385,15 @@ void show_ppp(void)
  *
  * Pass a buffer of raw serial bytes to the PPPoS state machine.
  * Called by the transport's rx action after draining the USART1 RX queue.
+ *
+ * pppos_input() can register new lwIP timeouts (e.g. the LCP/IPCP
+ * retransmit timer via fsm_sconfreq → TIMEOUT).  Calling
+ * lwip_reschedule_check() immediately after ensures ppp_timer_action is
+ * queued for exactly when the next timer fires — no polling gap.
  */
 void ppp_netif_feed(uint8_t *buf, uint32_t len)
 {
     pppos_input(s_ppp, buf, (int)len);
+    lwip_reschedule_check();
 }
 

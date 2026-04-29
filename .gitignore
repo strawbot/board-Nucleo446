@@ -1,2 +1,3 @@
 *.ld
 .settings/com.st.stm32cube.ide.mcu.sfrview.prefs
+*.pyc

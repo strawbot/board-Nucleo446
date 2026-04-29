@@ -26,11 +26,6 @@
 #include <stddef.h>
 
 /**
- * Pointer to the current high watermark of the heap usage
- */
-static uint8_t *__sbrk_heap_end = NULL;
-
-/**
  * @brief _sbrk() — heap allocation gate.
  *
  * This project uses zero heap (_Min_Heap_Size = 0x0).  All memory is either

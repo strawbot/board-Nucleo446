@@ -103,7 +103,11 @@ void sntp_rtc_set(uint32_t sec);
 #define SNTP_STARTUP_DELAY          0        /* send first request immediately, no random delay  */
 
 /* ── Debug (set LWIP_DEBUG 1 and individual *_DEBUG to enable) ──────────── */
-#define LWIP_DEBUG                  0
+/* Do NOT define LWIP_DEBUG here when debug is off.  Defining it (even to 0)
+ * causes defined(LWIP_DEBUG) to be true, which triggers compilation of
+ * debug-only static helper functions that are never called — producing
+ * -Wunused-function warnings.  lwIP's opt.h already defaults LWIP_DEBUG to
+ * 0 via #ifndef, so omitting the definition here is correct and clean.    */
 #define PPP_DEBUG                   LWIP_DBG_OFF
 #define IP_DEBUG                    LWIP_DBG_OFF
 #define TCP_DEBUG                   LWIP_DBG_OFF
