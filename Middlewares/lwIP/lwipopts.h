@@ -56,6 +56,7 @@
 #define MEMP_NUM_PBUF               16
 #define PBUF_POOL_SIZE              8
 #define PBUF_POOL_BUFSIZE           512
+#define MEMP_NUM_SYS_TIMEOUT        (LWIP_NUM_SYS_TIMEOUT_INTERNAL + 2)
 
 /* ── Protocols ──────────────────────────────────────────────────────────── */
 #define LWIP_TCP                    1
@@ -101,6 +102,7 @@ void sntp_rtc_set(uint32_t sec);
 #define SNTP_SERVER_DNS             1   /* allow hostname "pool.ntp.org"      */
 #define SNTP_UPDATE_DELAY           3600000  /* re-sync every hour (ms)       */
 #define SNTP_STARTUP_DELAY          0        /* send first request immediately, no random delay  */
+#define SNTP_MAX_SERVERS            2   /* slot 0 = hardcoded IP, slot 1 = DNS */
 
 /* ── Debug (set LWIP_DEBUG 1 and individual *_DEBUG to enable) ──────────── */
 /* Do NOT define LWIP_DEBUG here when debug is off.  Defining it (even to 0)
