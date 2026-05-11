@@ -20,6 +20,11 @@
 #ifndef LWIPOPTS_H
 #define LWIPOPTS_H
 
+/* ── errno ───────────────────────────────────────────────────────────────── */
+/* src/include/lwip is on the -I path, so <errno.h> resolves to lwip/errno.h
+ * before newlib's header.  Tell lwIP to own errno rather than chain out.    */
+#define LWIP_PROVIDE_ERRNO          1
+
 /* ── Operating mode ─────────────────────────────────────────────────────── */
 #define NO_SYS                      1   /* bare-metal, no RTOS              */
 #define LWIP_TIMERS                 1   /* needed for PPP retransmit timers */

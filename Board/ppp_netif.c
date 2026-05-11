@@ -93,7 +93,7 @@ static void ppp_notify_phase_cb(ppp_pcb *pcb, u8_t phase, void *ctx)
  * Called by lwIP PPP when it has HDLC-framed bytes to transmit.  We push
  * them to the USART1 TX queue which drains via the TXE interrupt.
  */
-static u32_t ppp_output_cb(ppp_pcb *pcb, const void *data, u32_t len, void *ctx)
+static u32_t ppp_output_cb(ppp_pcb *pcb, u8_t *data, u32_t len, void *ctx)
 {
     (void)pcb;
     (void)ctx;
