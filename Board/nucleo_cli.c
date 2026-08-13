@@ -14,6 +14,9 @@
 #include "canary.h"
 
 void show_sys(void) {
+    print(CLI_TITLE);
+    print_build_banner(); printCr();
+
     LL_RCC_ClocksTypeDef clocks;
     LL_RCC_GetSystemClocksFreq(&clocks);
     print("SYSCLK:  "); printDec(clocks.SYSCLK_Frequency / 1000000); print(" MHz"); printCr();
